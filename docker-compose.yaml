@@ -1,13 +1,33 @@
 version: '3.8'
 
 services:
-  backend:
-    build:
-      context: ./ctia-be          
-      dockerfile: Dockerfile
-    container_name: ctia-backend
+  ctia-frontend:
+    build: 
+      context: ./ctia-gui
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - HTTP_PROXY=http://host.docker.internal:8080
+      - HTTPS_PROXY=http://host.docker.internal:8080
+      - NODE_TLS_REJECT_UNAUTHORIZED=0 
+      # - BACKEND_URL=http://ctia-backend:5000
+      - FLASK_BACKEND_URL=http://host.docker.internal:5000/api/v1/query
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - ctia-backend
+
+  ctia-backend:
+    build: 
+      context: ./ctia-be
+      dockerfile: Dockerfile.backend
     ports:
       - "5000:5000"
+    environment:
+      - OLLAMA_URL=http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     deploy:
       resources:
         reservations:
@@ -15,19 +35,3 @@ services:
             - driver: nvidia
               count: 1
               capabilities: [gpu]
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    environment:
-      - OLLAMA_HOST=http://host.docker.internal:11434
-
-  frontend:
-    build:
-      context: ./ctia-gui         # Points to your frontend folder
-      dockerfile: Dockerfile
-    container_name: ctia-frontend
-    ports:
-      - "3000:3000"
-    depends_on:
-      - backend
-    environment:
-      - NEXT_PUBLIC_API_URL=http://backend:5000
