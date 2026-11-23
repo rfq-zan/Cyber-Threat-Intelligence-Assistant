@@ -14,6 +14,7 @@ from llama_index.llms.ollama import Ollama
 import psutil
 import torch
 
+
 cuda_available = torch.cuda.is_available()
 print(f"CUDA Available: {cuda_available}")
 
@@ -33,7 +34,7 @@ class ChatTurn(BaseModel):
 
 class QueryPayload(BaseModel):
     query: str = Field(..., min_length=2, max_length=2000)
-    history: List[ChatTurn] = Field(default_factory=list, max_length=10)
+    history: List[ChatTurn] = Field(default_factory=list, max_items=10)
     k_retrieval: int = Field(default=15, le=50)
     n_attack: int = Field(default=4, le=10)
     n_mitigation: int = Field(default=2, le=5)
@@ -45,12 +46,13 @@ app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024
 Settings.llm = Ollama(
     model="qwen2.5",
     temperature=0.0, 
-    request_timeout=360.0
+    request_timeout=600.0,
+    base_url="http://host.docker.internal:11434"
     )
 
 Settings.embed_model = HuggingFaceEmbedding(
     model_name="BAAI/bge-m3", 
-    device="cuda", 
+    device="cpu", 
     normalize=True
     )
 
@@ -93,7 +95,6 @@ CONDENSE_PROMPT = PromptTemplate(
     "Chat History:\n{chat_history}\n\nLatest Message: {question}\nStandalone Query:"
 )
 
-# Hardware Profile Endpoint
 @app.route('/api/v1/hardware', methods=['GET'])
 def get_hardware_profile():
     ram_gb = psutil.virtual_memory().total / (1024**3)
