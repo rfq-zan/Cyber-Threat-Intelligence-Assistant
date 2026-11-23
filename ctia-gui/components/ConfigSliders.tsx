@@ -52,7 +52,7 @@ export default function ConfigSliders({ config, setConfig, disabled }: ConfigSli
             <p className="text-[9px] text-neutral-600 whitespace-normal">Total chunk vectors fetched from ChromaDB.</p>
           </div>
 
-          {/* Top-N Attack Slider */}
+          {/* Top-N Attack Slider */} 
           <div className="flex flex-col gap-2">
             <div className="flex justify-between text-xs text-neutral-400">
               <span>Top-N (Attack)</span>

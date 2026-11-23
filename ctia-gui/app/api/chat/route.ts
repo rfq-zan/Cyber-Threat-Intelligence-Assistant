@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import http from 'http';
 
 const rateLimitMap = new Map<string, { count: number, startTime: number }>();
 const RATE_LIMIT_WINDOW_MS = 60 * 1000; 
@@ -45,7 +46,9 @@ export async function POST(request: Request) {
 
     console.log(`[NEXT.JS] Forwarding to Python: "${body.query.substring(0, 30)}..." with K=${body.k_retrieval}`);
 
-    const flaskResponse = await fetch('http://127.0.0.1:5000/api/v1/query', {
+    // const flaskResponse = await fetch('http://127.0.0.1:5000/api/v1/query', {
+    const backendUrl = 'http://ctia-backend:5000/api/v1/query';
+    const flaskResponse = await fetch(backendUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -60,8 +63,24 @@ export async function POST(request: Request) {
       cache: 'no-store',
     });
 
+    // if (!flaskResponse.ok) {
+    //   const errorData = await flaskResponse.json();
+    //   return NextResponse.json(errorData, { status: flaskResponse.status });
+    // }
+
     if (!flaskResponse.ok) {
-      const errorData = await flaskResponse.json();
+      const rawText = await flaskResponse.text(); 
+      let errorData;
+      try {
+        errorData = JSON.parse(rawText); 
+      } catch (parseError) {
+        errorData = { 
+          error: "Backend returned a non-JSON response.", 
+          status: flaskResponse.status,
+          details: rawText.substring(0, 250) // Grabbing the first 250 chars for the context
+        };
+        console.error(`[NEXT.JS] Backend HTML Error: ${rawText.substring(0, 100)}`);
+      }
       return NextResponse.json(errorData, { status: flaskResponse.status });
     }
 
