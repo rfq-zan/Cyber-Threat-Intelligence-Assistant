@@ -116,6 +116,17 @@ export function useChat() {
         }),
       });
 
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        const rawText = await res.text();
+        const isBurpError = rawText.includes('<title>Burp Suite</title>');
+        throw new Error(
+          isBurpError
+            ? `Burp Suite proxy error/timeout (HTTP ${res.status}). Naikkan Settings > Network > Connections > Timeouts > Normal di Burp Suite.`
+            : `HTTP ${res.status}: Non-JSON response (${rawText.substring(0, 120)})`
+        );
+      }
+
       const data = await res.json();
 
       if (res.ok && data.status !== 'blocked') {
@@ -132,14 +143,16 @@ export function useChat() {
       } else {
         setMessages(prev => [...prev, {
           role: 'system',
-          content: data.answer || "TRANSMISSION BLOCKED: Semantic Firewall diaktifkan.",
+          content: data.answer || data.error || "TRANSMISSION BLOCKED: Semantic Firewall diaktifkan.",
           metadata: { time: new Date().toLocaleTimeString('id-ID') }
         }]);
       }
     } catch (err) {
+      console.warn('[CTIA useChat ERROR]:', err);
+      const errDetail = err instanceof Error ? err.message : String(err);
       setMessages(prev => [...prev, {
         role: 'system',
-        content: "> [NETWORK ERROR]: Gagal menjangkau API Proxy lokal.",
+        content: `> [NETWORK ERROR]: Gagal menjangkau API Proxy lokal (${errDetail}).`,
         metadata: { time: new Date().toLocaleTimeString('id-ID') }
       }]);
     } finally {

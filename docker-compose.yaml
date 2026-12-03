@@ -11,7 +11,6 @@ services:
       - HTTP_PROXY=http://host.docker.internal:8080
       - HTTPS_PROXY=http://host.docker.internal:8080
       - NODE_TLS_REJECT_UNAUTHORIZED=0 
-      # - BACKEND_URL=http://ctia-backend:5000
       - FLASK_BACKEND_URL=http://host.docker.internal:5000/api/v1/query
     extra_hosts:
       - "host.docker.internal:host-gateway"
