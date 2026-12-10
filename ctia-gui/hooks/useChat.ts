@@ -180,3 +180,4 @@ export function useChat() {
     sessions, currentSessionId, createNewSession, loadSession, deleteSession
   };
 }
+
